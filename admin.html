@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ניהול – Fencing Equipment Check</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#06123a;color:#fff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:18px;margin:0 0 10px;color:#5fd3ff}
+.box{background:rgba(20,45,120,.7);border:1px solid #2c4c9c;border-radius:16px;padding:16px;margin-bottom:16px}
+input{width:100%;padding:12px;border-radius:10px;border:2px solid #2c4c9c;background:#06123a;color:#fff;font-size:16px;direction:ltr}
+button{padding:11px 14px;border:0;border-radius:10px;background:#1d6fe0;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+button.g{background:#1f9d57}button.r{background:#c0392b}button.s{background:#34497a}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.row:last-child{border-bottom:0}
+.who{flex:1 1 200px;min-width:0}
+.who b{display:block;word-break:break-all;direction:ltr;text-align:right}
+.who small{color:#9fb6e8;display:block;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:#06123a;border-radius:12px;padding:10px}
+.stats b{display:block;font-size:24px;color:#5fd3ff}
+.stats span{font-size:12px;color:#9fb6e8}
+.bar{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar i{display:block;height:10px;border-radius:5px;background:#5fd3ff}
+.muted{color:#9fb6e8;font-size:14px}
+.msg{padding:10px;border-radius:10px;margin-top:10px;font-size:14px}
+.ok{background:rgba(60,200,120,.18)}.err{background:rgba(255,80,80,.18)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>🤺♿ ניהול האפליקציה</h1>
+
+<div class="box" id="login" hidden>
+  <h2>כניסת מנהל</h2>
+  <p class="muted">הזן את המייל שלך ונשלח קישור כניסה.</p>
+  <input id="em" type="email" placeholder="fencing7@012.net.il">
+  <p><button id="send">שלח קישור כניסה</button></p>
+  <div id="lmsg"></div>
+</div>
+
+<div id="main" hidden>
+  <div class="box">
+    <h2>📊 כניסות</h2>
+    <div class="stats"><div><b id="sToday">0</b><span>היום</span></div><div><b id="sWeek">0</b><span>7 ימים</span></div><div><b id="sAll">0</b><span>סה״כ</span></div></div>
+    <p class="muted" id="sUsers"></p>
+    <h2 style="margin-top:14px;font-size:16px">לפי מדינה</h2><div id="byCountry"></div>
+    <h2 style="margin-top:14px;font-size:16px">כניסות אחרונות</h2><div id="recent"></div>
+  </div>
+
+  <div class="box">
+    <h2>⏳ בקשות ממתינות</h2>
+    <div id="pending"><p class="muted">אין בקשות.</p></div>
+  </div>
+
+  <div class="box">
+    <h2>➕ אישור מייל ישירות</h2>
+    <p class="muted">אפשר לאשר מראש מישהו לפי המייל שלו, בלי שישלח בקשה.</p>
+    <input id="addEm" type="email" placeholder="name@example.com">
+    <p><button class="g" id="addBtn">אשר מייל</button></p>
+  </div>
+
+  <div class="box">
+    <h2>✅ משתמשים מאושרים</h2>
+    <div id="approved"><p class="muted">אין עדיין.</p></div>
+  </div>
+
+  <div class="box">
+    <h2>🚫 חסומים / נדחו</h2>
+    <div id="blocked"><p class="muted">אין.</p></div>
+  </div>
+
+  <div class="box">
+    <h2>⬆️ העלאת גרסה של האפליקציה</h2>
+    <p class="muted">בחר את קובץ האפליקציה (index.html הגדול). כל מי שמאושר יקבל את הגרסה החדשה אוטומטית בכניסה הבאה.</p>
+    <input id="file" type="file" accept=".html,text/html">
+    <p><button id="up">העלה גרסה</button></p>
+    <div id="upmsg" class="muted"></div>
+  </div>
+
+  <p><button class="s" id="out">יציאה</button></p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB6-z2FYaYqSHQu6HVp-RlfMgEvX0wYaN8",
+  authDomain:"fencing-check.firebaseapp.com",
+  projectId:"fencing-check",
+  storageBucket:"fencing-check.firebasestorage.app",
+  messagingSenderId:"495375925239",
+  appId:"1:495375925239:web:7b905e2672f1685531b8f2"
+});
+const ADMINS=["fencing7@012.net.il","uzgorod73@gmail.com"];
+const auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const here=location.origin+location.pathname;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=ts=>ts&&ts.toDate?ts.toDate().toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"}):"";
+
+$("send").onclick=async()=>{
+  const e=$("em").value.trim().toLowerCase();
+  try{await sendSignInLinkToEmail(auth,e,{url:here,handleCodeInApp:true});localStorage.setItem("fec_admin_email",e);
+    $("lmsg").innerHTML='<div class="msg ok">נשלח קישור ל-'+esc(e)+'. פתח את המייל באייפון ולחץ עליו.</div>'}
+  catch(x){$("lmsg").innerHTML='<div class="msg err">'+esc(x.code||x.message)+'</div>'}
+};
+if(isSignInWithEmailLink(auth,location.href)){
+  let e=localStorage.getItem("fec_admin_email")||prompt("הקלד שוב את המייל שלך");
+  if(e) signInWithEmailLink(auth,e.trim().toLowerCase(),location.href).then(()=>history.replaceState(null,"",here)).catch(x=>alert(x.code||x.message));
+}
+$("out").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,u=>{
+  const isA=u&&u.email&&ADMINS.includes(u.email.toLowerCase());
+  $("login").hidden=!!isA; $("main").hidden=!isA;
+  if(u&&!isA){$("lmsg").innerHTML='<div class="msg err">המייל '+esc(u.email)+' אינו מנהל.</div>';signOut(auth)}
+  if(isA) loadAll();
+});
+
+async function setStatus(email,status){
+  await setDoc(doc(db,"access",email),{status,decided:serverTimestamp()},{merge:true});
+  loadAccess();
+}
+function rowHTML(id,d,btns){
+  return `<div class="row"><div class="who"><b>${esc(id)}</b><small>${esc(d.name||"")}${d.country?" · "+esc(d.country):""}${d.role?" · "+esc(d.role):""}</small>${d.note?`<small>${esc(d.note)}</small>`:""}<small>${fmt(d.created||d.decided)}</small></div>${btns}</div>`;
+}
+async function loadAccess(){
+  const snap=await getDocs(collection(db,"access"));
+  const P=[],A=[],B=[];
+  snap.forEach(s=>{const d=s.data();(d.status==="approved"?A:d.status==="blocked"?B:P).push([s.id,d])});
+  $("pending").innerHTML=P.length?P.map(([id,d])=>rowHTML(id,d,`<button class="g" data-a="${esc(id)}">אשר</button><button class="r" data-b="${esc(id)}">דחה</button>`)).join(""):'<p class="muted">אין בקשות.</p>';
+  $("approved").innerHTML=A.length?A.map(([id,d])=>rowHTML(id,d,`<button class="r" data-b="${esc(id)}">חסום</button>`)).join(""):'<p class="muted">אין עדיין.</p>';
+  $("blocked").innerHTML=B.length?B.map(([id,d])=>rowHTML(id,d,`<button class="g" data-a="${esc(id)}">אשר</button>`)).join(""):'<p class="muted">אין.</p>';
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{b.disabled=true;setStatus(b.dataset.a,"approved")});
+  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{if(confirm("לחסום את "+b.dataset.b+"?")){b.disabled=true;setStatus(b.dataset.b,"blocked")}});
+}
+$("addBtn").onclick=async()=>{
+  const e=$("addEm").value.trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return alert("מייל לא תקין");
+  await setDoc(doc(db,"access",e),{status:"approved",name:"",country:"",created:serverTimestamp()},{merge:true});
+  $("addEm").value=""; loadAccess();
+};
+
+async function loadVisits(){
+  const snap=await getDocs(query(collection(db,"visits"),orderBy("t","desc"),limit(2000)));
+  const now=Date.now(), day=864e5, start=new Date();start.setHours(0,0,0,0);
+  let today=0,week=0; const byC={}, users=new Set(), rec=[];
+  snap.forEach(s=>{const d=s.data(); const t=d.t&&d.t.toMillis?d.t.toMillis():0;
+    if(t>=start.getTime())today++; if(now-t<7*day)week++;
+    const c=d.country||"?"; byC[c]=(byC[c]||0)+1; users.add(d.email); if(rec.length<15)rec.push(d)});
+  $("sToday").textContent=today;$("sWeek").textContent=week;$("sAll").textContent=snap.size;
+  $("sUsers").textContent="משתמשים שונים: "+users.size;
+  const arr=Object.entries(byC).sort((a,b)=>b[1]-a[1]); const mx=arr.length?arr[0][1]:1;
+  $("byCountry").innerHTML=arr.map(([c,n])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${Math.max(4,n/mx*100)}%"></i><b>${n}</b></div>`).join("")||'<p class="muted">אין עדיין כניסות.</p>';
+  $("recent").innerHTML=rec.map(d=>`<div class="row"><div class="who"><b>${esc(d.email)}</b><small>${fmt(d.t)} · ${esc(d.country||"")} · ${esc(d.tz||"")}</small></div></div>`).join("")||'<p class="muted">אין עדיין.</p>';
+}
+async function loadMeta(){
+  const m=await getDoc(doc(db,"app","meta"));
+  $("upmsg").textContent=m.exists()?"גרסה נוכחית הועלתה: "+fmt(m.data().updated)+" ("+Math.round(m.data().size/1024)+" KB)":"עדיין לא הועלתה גרסה.";
+}
+function loadAll(){loadAccess().catch(e=>alert(e.code||e.message));loadVisits().catch(e=>alert(e.code||e.message));loadMeta().catch(()=>{})}
+
+$("up").onclick=async()=>{
+  const f=$("file").files[0]; if(!f)return alert("בחר קובץ קודם");
+  const html=await f.text();
+  if(!/<html|<!doctype/i.test(html.slice(0,2000)))return alert("זה לא נראה כמו קובץ האפליקציה");
+  $("up").disabled=true;
+  try{
+    const enc=new TextEncoder(), parts=[]; let i=0, size=600000;
+    while(i<html.length){let s=html.slice(i,i+size); while(enc.encode(s).length>950000){s=s.slice(0,Math.floor(s.length*0.8))} parts.push(s); i+=s.length}
+    for(let k=0;k<parts.length;k++){$("upmsg").textContent=`מעלה חלק ${k+1} מתוך ${parts.length}…`; await setDoc(doc(db,"app","p"+k),{d:parts[k]})}
+    await setDoc(doc(db,"app","meta"),{n:parts.length,v:Date.now(),size:html.length,updated:serverTimestamp()});
+    $("upmsg").textContent="✅ הגרסה הועלתה בהצלחה ("+parts.length+" חלקים).";
+    setTimeout(loadMeta,1500);
+  }catch(x){$("upmsg").textContent="שגיאה: "+(x.code||x.message)}
+  $("up").disabled=false;
+};
+</script>
+</body>
+</html>
