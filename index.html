@@ -33,6 +33,10 @@ button.link{background:none;color:#9fb6e8;font-weight:500;font-size:14px;margin-
 .lang{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
 .lang a{color:#9fb6e8;font-size:13px;text-decoration:none;padding:3px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
 .lang a.on{border-color:#5fd3ff;color:#5fd3ff}
+button.gg{background:#fff;color:#1f2937;display:flex;align-items:center;justify-content:center;gap:10px}
+button.gg svg{width:20px;height:20px}
+.or{display:flex;align-items:center;gap:10px;color:#7f95c8;font-size:13px;margin:16px 0 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:#2c4c9c}
 .foot{margin-top:18px;font-size:12px;color:#7f95c8}
 [hidden]{display:none!important}
 </style>
@@ -48,6 +52,8 @@ button.link{background:none;color:#9fb6e8;font-weight:500;font-size:14px;margin-
 
   <section id="v-email" hidden>
     <p data-t="intro"></p>
+    <button class="gg" id="gbtn"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-t="google"></span></button>
+    <div class="or"><span data-t="or"></span></div>
     <label for="em" data-t="email"></label>
     <input id="em" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com">
     <button id="send" data-t="send"></button>
@@ -91,8 +97,8 @@ button.link{background:none;color:#9fb6e8;font-weight:500;font-size:14px;margin-
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB6-z2FYaYqSHQu6HVp-RlfMgEvX0wYaN8",
@@ -105,8 +111,8 @@ const firebaseConfig = {
 const ADMINS = ["fencing7@012.net.il","uzgorod73@gmail.com"];
 
 const T = {
- en:{tag:"Equipment checks for fencing and wheelchair fencing",loading:"Loading…",intro:"Access is by invitation. Enter your email and we will send you a sign-in link — no password needed.",email:"Your email",send:"Send me a sign-in link",sentA:"A sign-in link was sent to ",sent2:"Open the email on this device and tap the link. Check the spam folder if you don't see it within a minute.",again:"Use a different email",confirm:"Please type your email again to finish signing in.",continue:"Continue",reqintro:"You are signed in, but you don't have access yet. Send a short request and the developer will review it.",name:"Full name",country:"Country",role:"Role (e.g. equipment controller, referee, coach)",note:"Note (optional)",request:"Send access request",pending:"Your request was received and is waiting for approval. You will be able to enter as soon as it is approved — just open this page again.",blocked:"Access for this email is not available. Please contact the developer.",other:"Sign in with a different email",bad:"Please enter a valid email address.",fill:"Please fill in your name and country.",fail:"Something went wrong: "},
- he:{tag:"בדיקת ציוד לסייף ולסייף על כיסא גלגלים",loading:"טוען…",intro:"הכניסה בהזמנה בלבד. הזן את כתובת המייל שלך ונשלח לך קישור כניסה — בלי סיסמה.",email:"כתובת המייל שלך",send:"שלחו לי קישור כניסה",sentA:"קישור כניסה נשלח אל ",sent2:"פתח את המייל במכשיר הזה ולחץ על הקישור. אם הוא לא מגיע תוך דקה, בדוק בתיקיית הספאם.",again:"להשתמש במייל אחר",confirm:"כדי לסיים את הכניסה, הקלד שוב את כתובת המייל שלך.",continue:"המשך",reqintro:"נכנסת לחשבון, אבל עדיין אין לך גישה. שלח בקשה קצרה והמפתח יבדוק אותה.",name:"שם מלא",country:"מדינה",role:"תפקיד (למשל בודק ציוד, שופט, מאמן)",note:"הערה (לא חובה)",request:"שליחת בקשת גישה",pending:"הבקשה שלך התקבלה וממתינה לאישור. ברגע שתאושר תוכל להיכנס — פשוט פתח שוב את הדף הזה.",blocked:"הגישה למייל הזה אינה זמינה. אנא פנה למפתח.",other:"כניסה עם מייל אחר",bad:"נא להזין כתובת מייל תקינה.",fill:"נא למלא שם ומדינה.",fail:"משהו השתבש: "}
+ en:{tag:"Equipment checks for fencing and wheelchair fencing",loading:"Loading…",intro:"Access is by invitation. Sign in with Google, or enter your email and we will send you a sign-in link — no password needed.",email:"Your email",send:"Send me a sign-in link",sentA:"A sign-in link was sent to ",sent2:"Open the email on this device and tap the link. Check the spam folder if you don't see it within a minute.",again:"Use a different email",confirm:"Please type your email again to finish signing in.",continue:"Continue",reqintro:"You are signed in, but you don't have access yet. Send a short request and the developer will review it.",name:"Full name",country:"Country",role:"Role (e.g. equipment controller, referee, coach)",note:"Note (optional)",request:"Send access request",pending:"Your request was received and is waiting for approval. Keep this page open — it will open the app by itself once approved. You will also get an email when you are approved.",blocked:"Access for this email is not available. Please contact the developer.",other:"Sign in with a different email",bad:"Please enter a valid email address.",fill:"Please fill in your name and country.",fail:"Something went wrong: ",google:"Continue with Google",or:"or with any email",approvedNow:"Approved! Opening the app…",quota:"Too many sign-in emails were sent today. Please use \"Continue with Google\", or try again tomorrow."},
+ he:{tag:"בדיקת ציוד לסייף ולסייף על כיסא גלגלים",loading:"טוען…",intro:"הכניסה בהזמנה בלבד. היכנס עם Google, או הזן את כתובת המייל שלך ונשלח לך קישור כניסה — בלי סיסמה.",email:"כתובת המייל שלך",send:"שלחו לי קישור כניסה",sentA:"קישור כניסה נשלח אל ",sent2:"פתח את המייל במכשיר הזה ולחץ על הקישור. אם הוא לא מגיע תוך דקה, בדוק בתיקיית הספאם.",again:"להשתמש במייל אחר",confirm:"כדי לסיים את הכניסה, הקלד שוב את כתובת המייל שלך.",continue:"המשך",reqintro:"נכנסת לחשבון, אבל עדיין אין לך גישה. שלח בקשה קצרה והמפתח יבדוק אותה.",name:"שם מלא",country:"מדינה",role:"תפקיד (למשל בודק ציוד, שופט, מאמן)",note:"הערה (לא חובה)",request:"שליחת בקשת גישה",pending:"הבקשה שלך התקבלה וממתינה לאישור. אפשר להשאיר את הדף פתוח — הוא ייפתח לבד ברגע שתאושר. תקבל גם מייל כשתאושר.",blocked:"הגישה למייל הזה אינה זמינה. אנא פנה למפתח.",other:"כניסה עם מייל אחר",bad:"נא להזין כתובת מייל תקינה.",fill:"נא למלא שם ומדינה.",fail:"משהו השתבש: ",google:"כניסה עם Google",or:"או עם כל מייל אחר",approvedNow:"אושרת! פותח את האפליקציה…",quota:"נשלחו היום יותר מדי מיילי כניסה. היכנס עם \"כניסה עם Google\" או נסה שוב מחר."}
 };
 let L = (localStorage.getItem("fec_lang") || (navigator.language||"en")).slice(0,2) === "he" ? "he" : "en";
 function tr(){
@@ -133,11 +139,19 @@ $("send").onclick=async()=>{
     await sendSignInLinkToEmail(auth,e,{url:here,handleCodeInApp:true});
     try{localStorage.setItem("fec_email",e)}catch(x){}
     $("sentmsg").textContent=T[L].sentA+e; show("sent");
-  }catch(x){err(T[L].fail+(x.code||x.message))}
+  }catch(x){err(x.code==="auth/quota-exceeded"?T[L].quota:T[L].fail+(x.code||x.message))}
   $("send").disabled=false;
 };
+$("gbtn").onclick=()=>{
+  const p=new GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
+  signInWithPopup(auth,p).catch(x=>{
+    if(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment") return signInWithRedirect(auth,p);
+    if(x.code!=="auth/popup-closed-by-user"&&x.code!=="auth/cancelled-popup-request") err(T[L].fail+(x.code||x.message));
+  });
+};
+getRedirectResult(auth).catch(x=>err(T[L].fail+(x.code||x.message)));
 $("again").onclick=()=>show("email");
-document.querySelectorAll("[data-out]").forEach(b=>b.onclick=async()=>{await signOut(auth);show("email")});
+document.querySelectorAll("[data-out]").forEach(b=>b.onclick=async()=>{stopWatch();await signOut(auth);show("email")});
 
 async function finishLink(email){
   try{
@@ -158,12 +172,24 @@ $("req").onclick=async()=>{
   if(!name||!country)return err(T[L].fill);
   $("req").disabled=true;
   try{
-    await setDoc(doc(db,"access",u.email.toLowerCase()),{status:"pending",name,country,role:$("rr").value.trim(),note:$("rt").value.trim(),created:serverTimestamp(),lang:navigator.language||"",tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""});
-    show("pending");
+    await setDoc(doc(db,"access",u.email.toLowerCase()),{status:"pending",name,country,role:$("rr").value.trim(),note:$("rt").value.trim(),created:serverTimestamp(),ui:L,lang:navigator.language||"",tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""});
+    show("pending"); watchApproval(u);
   }catch(x){err(T[L].fail+(x.code||x.message))}
   $("req").disabled=false;
 };
 
+// live wait for approval: as soon as the admin approves, open the app by itself
+let unwatch=null;
+function stopWatch(){if(unwatch){unwatch();unwatch=null}}
+function watchApproval(u){
+  stopWatch();
+  unwatch=onSnapshot(doc(db,"access",u.email.toLowerCase()),s=>{
+    if(!s.exists())return;
+    const d=s.data();
+    if(d.status==="approved"){stopWatch();const m=document.querySelector("#v-pending .msg");m.textContent=T[L].approvedNow;openApp(u,d.country).catch(x=>{show("email");err(T[L].fail+(x.code||x.message))})}
+    else if(d.status==="blocked"){stopWatch();show("blocked")}
+  },()=>{});
+}
 // small IndexedDB cache so the app opens fast and does not re-download every time
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("fec",1);r.onupgradeneeded=()=>r.result.createObjectStore("app");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function cacheGet(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("app").objectStore("app").get("html");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(x){return null}}
@@ -187,7 +213,7 @@ async function openApp(u,country){
 
 onAuthStateChanged(auth,async u=>{
   if(isSignInWithEmailLink(auth,location.href) && !u) return; // finishing sign-in
-  if(!u){show("email");return}
+  if(!u){stopWatch();show("email");return}
   try{
     const email=u.email.toLowerCase();
     if(ADMINS.includes(email)) return await openApp(u,"ISR");
@@ -196,7 +222,7 @@ onAuthStateChanged(auth,async u=>{
     const s=a.data().status;
     if(s==="approved") return await openApp(u,a.data().country);
     if(s==="blocked") return show("blocked");
-    show("pending");
+    show("pending"); watchApproval(u);
   }catch(x){show("email");err(T[L].fail+(x.code||x.message))}
 });
 </script>

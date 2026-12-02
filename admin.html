@@ -29,6 +29,7 @@ button:disabled{opacity:.5}
 .muted{color:#9fb6e8;font-size:14px}
 .msg{padding:10px;border-radius:10px;margin-top:10px;font-size:14px}
 .ok{background:rgba(60,200,120,.18)}.err{background:rgba(255,80,80,.18)}
+a.mailbtn{display:block;text-align:center;padding:14px;border-radius:12px;background:#1d6fe0;color:#fff;font-weight:700;text-decoration:none;word-break:break-all}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -37,7 +38,8 @@ button:disabled{opacity:.5}
 
 <div class="box" id="login" hidden>
   <h2>כניסת מנהל</h2>
-  <p class="muted">הזן את המייל שלך ונשלח קישור כניסה.</p>
+  <p><button id="gin" style="background:#fff;color:#1f2937;width:100%">כניסה עם Google (uzgorod73@gmail.com)</button></p>
+  <p class="muted">או הזן את המייל שלך ונשלח קישור כניסה.</p>
   <input id="em" type="email" placeholder="fencing7@012.net.il">
   <p><button id="send">שלח קישור כניסה</button></p>
   <div id="lmsg"></div>
@@ -54,6 +56,8 @@ button:disabled{opacity:.5}
 
   <div class="box">
     <h2>⏳ בקשות ממתינות</h2>
+    <p class="muted">אחרי "אשר" יופיע כפתור כחול לשליחת מייל מוכן למבקש — לחץ עליו ואז "שלח".</p>
+    <div id="mailbox" hidden></div>
     <div id="pending"><p class="muted">אין בקשות.</p></div>
   </div>
 
@@ -87,7 +91,7 @@ button:disabled{opacity:.5}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({
@@ -116,6 +120,42 @@ if(isSignInWithEmailLink(auth,location.href)){
   if(e) signInWithEmailLink(auth,e.trim().toLowerCase(),location.href).then(()=>history.replaceState(null,"",here)).catch(x=>alert(x.code||x.message));
 }
 $("out").onclick=()=>signOut(auth);
+$("gin").onclick=()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  signInWithPopup(auth,p).catch(x=>{if(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment")return signInWithRedirect(auth,p);
+    if(x.code!=="auth/popup-closed-by-user"&&x.code!=="auth/cancelled-popup-request")$("lmsg").innerHTML='<div class="msg err">'+esc(x.code||x.message)+'</div>'})};
+getRedirectResult(auth).catch(x=>{$("lmsg").innerHTML='<div class="msg err">'+esc(x.code||x.message)+'</div>'});
+
+// ready-made approval email, opened in the admin's own Mail app
+const SITE="https://grossfencing.github.io";
+function approvalMail(email,d){
+  const he=(d.ui||d.lang||"").slice(0,2)==="he";
+  const name=(d.name||"").trim();
+  const en=`Hello${name?" "+name:""},
+
+Your access to Fencing Equipment Check has been approved.
+Open the app here: ${SITE}
+Sign in with the same email: ${email}
+
+Tip: add it to your home screen (Share > Add to Home Screen) to open it like an app.
+
+Best regards,
+Gross Gregory`;
+  const heb=`שלום${name?" "+name:""},
+
+הגישה שלך לאפליקציה Fencing Equipment Check אושרה.
+כניסה לאפליקציה: ${SITE}
+יש להיכנס עם אותו מייל: ${email}
+
+טיפ: אפשר להוסיף למסך הבית (שיתוף > הוסף למסך הבית) כדי לפתוח כמו אפליקציה.
+
+בברכה,
+גרוס גרגורי`;
+  const subject=he?"הגישה שלך אושרה – Fencing Equipment Check":"Access approved – Fencing Equipment Check";
+  const body=he?heb+"\n\n— — —\n\n"+en:en;
+  const href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  $("mailbox").innerHTML=`<div class="msg ok">✅ ${esc(email)} אושר.<br>עכשיו שלח לו הודעה:</div><p><a class="mailbtn" href="${esc(href)}">📧 שלח מייל אישור ל-${esc(email)}</a></p>`;
+  $("mailbox").hidden=false; $("mailbox").scrollIntoView({behavior:"smooth",block:"center"});
+}
 
 onAuthStateChanged(auth,u=>{
   const isA=u&&u.email&&ADMINS.includes(u.email.toLowerCase());
@@ -134,17 +174,19 @@ function rowHTML(id,d,btns){
 async function loadAccess(){
   const snap=await getDocs(collection(db,"access"));
   const P=[],A=[],B=[];
-  snap.forEach(s=>{const d=s.data();(d.status==="approved"?A:d.status==="blocked"?B:P).push([s.id,d])});
+  const all={};
+  snap.forEach(s=>{const d=s.data();all[s.id]=d;(d.status==="approved"?A:d.status==="blocked"?B:P).push([s.id,d])});
   $("pending").innerHTML=P.length?P.map(([id,d])=>rowHTML(id,d,`<button class="g" data-a="${esc(id)}">אשר</button><button class="r" data-b="${esc(id)}">דחה</button>`)).join(""):'<p class="muted">אין בקשות.</p>';
   $("approved").innerHTML=A.length?A.map(([id,d])=>rowHTML(id,d,`<button class="r" data-b="${esc(id)}">חסום</button>`)).join(""):'<p class="muted">אין עדיין.</p>';
   $("blocked").innerHTML=B.length?B.map(([id,d])=>rowHTML(id,d,`<button class="g" data-a="${esc(id)}">אשר</button>`)).join(""):'<p class="muted">אין.</p>';
-  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{b.disabled=true;setStatus(b.dataset.a,"approved")});
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{b.disabled=true;const id=b.dataset.a;
+    try{await setStatus(id,"approved");approvalMail(id,all[id]||{})}catch(x){alert(x.code||x.message);b.disabled=false}});
   document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{if(confirm("לחסום את "+b.dataset.b+"?")){b.disabled=true;setStatus(b.dataset.b,"blocked")}});
 }
 $("addBtn").onclick=async()=>{
   const e=$("addEm").value.trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return alert("מייל לא תקין");
   await setDoc(doc(db,"access",e),{status:"approved",name:"",country:"",created:serverTimestamp()},{merge:true});
-  $("addEm").value=""; loadAccess();
+  $("addEm").value=""; loadAccess(); approvalMail(e,{});
 };
 
 async function loadVisits(){
