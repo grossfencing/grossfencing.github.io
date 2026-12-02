@@ -86,6 +86,13 @@ a.mailbtn{display:block;text-align:center;padding:14px;border-radius:12px;backgr
     <div id="upmsg" class="muted"></div>
   </div>
 
+  <div class="box">
+    <h2>💾 גיבוי האפליקציה</h2>
+    <p class="muted">מוריד עותק מלא של הגרסה הנוכחית (app-full.html). באייפון: אחרי ההורדה הקובץ נמצא באפליקציית "קבצים" ← הורדות.</p>
+    <p><button class="g" id="bk">הורד עותק מלא</button></p>
+    <div id="bkmsg" class="muted"></div>
+  </div>
+
   <p><button class="s" id="out">יציאה</button></p>
 </div>
 
@@ -207,6 +214,20 @@ async function loadMeta(){
   $("upmsg").textContent=m.exists()?"גרסה נוכחית הועלתה: "+fmt(m.data().updated)+" ("+Math.round(m.data().size/1024)+" KB)":"עדיין לא הועלתה גרסה.";
 }
 function loadAll(){loadAccess().catch(e=>alert(e.code||e.message));loadVisits().catch(e=>alert(e.code||e.message));loadMeta().catch(()=>{})}
+
+$("bk").onclick=async()=>{
+  $("bk").disabled=true; $("bkmsg").textContent="מוריד…";
+  try{
+    const m=await getDoc(doc(db,"app","meta")); if(!m.exists())throw new Error("עדיין לא הועלתה גרסה");
+    const n=m.data().n, parts=await Promise.all(Array.from({length:n},(_,i)=>getDoc(doc(db,"app","p"+i))));
+    const html=parts.map(p=>p.data().d).join("");
+    const d=new Date(), stamp=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const name="app-full-"+stamp+".html";
+    const blob=new Blob([html],{type:"text/html"}), url=URL.createObjectURL(blob);
+    $("bkmsg").innerHTML='<p>✅ מוכן ('+Math.round(html.length/1024)+' KB). לחץ כאן לשמירה:</p><a class="mailbtn" href="'+url+'" download="'+name+'">💾 שמור '+name+'</a>';
+  }catch(x){$("bkmsg").textContent="שגיאה: "+(x.code||x.message)}
+  $("bk").disabled=false;
+};
 
 $("up").onclick=async()=>{
   const f=$("file").files[0]; if(!f)return alert("בחר קובץ קודם");

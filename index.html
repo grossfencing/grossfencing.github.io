@@ -37,6 +37,7 @@ button.gg{background:#fff;color:#1f2937;display:flex;align-items:center;justify-
 button.gg svg{width:20px;height:20px}
 .or{display:flex;align-items:center;gap:10px;color:#7f95c8;font-size:13px;margin:16px 0 0}
 .or:before,.or:after{content:"";flex:1;height:1px;background:#2c4c9c}
+button.out{background:transparent;border:2px solid #5fd3ff;color:#5fd3ff;margin-top:12px}
 .foot{margin-top:18px;font-size:12px;color:#7f95c8}
 [hidden]{display:none!important}
 </style>
@@ -78,17 +79,17 @@ button.gg svg{width:20px;height:20px}
     <label for="rr" data-t="role"></label><input id="rr">
     <label for="rt" data-t="note"></label><textarea id="rt"></textarea>
     <button id="req" data-t="request"></button>
-    <button class="link" data-out data-t="other"></button>
+    <button class="out" data-out data-t="other"></button>
   </section>
 
   <section id="v-pending" hidden>
     <div class="msg ok" data-t="pending"></div>
-    <button class="link" data-out data-t="other"></button>
+    <button class="out" data-out data-t="other"></button>
   </section>
 
   <section id="v-blocked" hidden>
     <div class="msg err" data-t="blocked"></div>
-    <button class="link" data-out data-t="other"></button>
+    <button class="out" data-out data-t="other"></button>
   </section>
 
   <div class="msg err" id="err" hidden></div>
@@ -111,8 +112,8 @@ const firebaseConfig = {
 const ADMINS = ["fencing7@012.net.il","uzgorod73@gmail.com"];
 
 const T = {
- en:{tag:"Equipment checks for fencing and wheelchair fencing",loading:"Loading…",intro:"Access is by invitation. Sign in with Google, or enter your email and we will send you a sign-in link — no password needed.",email:"Your email",send:"Send me a sign-in link",sentA:"A sign-in link was sent to ",sent2:"Open the email on this device and tap the link. Check the spam folder if you don't see it within a minute.",again:"Use a different email",confirm:"Please type your email again to finish signing in.",continue:"Continue",reqintro:"You are signed in, but you don't have access yet. Send a short request and the developer will review it.",name:"Full name",country:"Country",role:"Role (e.g. equipment controller, referee, coach)",note:"Note (optional)",request:"Send access request",pending:"Your request was received and is waiting for approval. Keep this page open — it will open the app by itself once approved. You will also get an email when you are approved.",blocked:"Access for this email is not available. Please contact the developer.",other:"Sign in with a different email",bad:"Please enter a valid email address.",fill:"Please fill in your name and country.",fail:"Something went wrong: ",google:"Continue with Google",or:"or with any email",approvedNow:"Approved! Opening the app…",quota:"Too many sign-in emails were sent today. Please use \"Continue with Google\", or try again tomorrow."},
- he:{tag:"בדיקת ציוד לסייף ולסייף על כיסא גלגלים",loading:"טוען…",intro:"הכניסה בהזמנה בלבד. היכנס עם Google, או הזן את כתובת המייל שלך ונשלח לך קישור כניסה — בלי סיסמה.",email:"כתובת המייל שלך",send:"שלחו לי קישור כניסה",sentA:"קישור כניסה נשלח אל ",sent2:"פתח את המייל במכשיר הזה ולחץ על הקישור. אם הוא לא מגיע תוך דקה, בדוק בתיקיית הספאם.",again:"להשתמש במייל אחר",confirm:"כדי לסיים את הכניסה, הקלד שוב את כתובת המייל שלך.",continue:"המשך",reqintro:"נכנסת לחשבון, אבל עדיין אין לך גישה. שלח בקשה קצרה והמפתח יבדוק אותה.",name:"שם מלא",country:"מדינה",role:"תפקיד (למשל בודק ציוד, שופט, מאמן)",note:"הערה (לא חובה)",request:"שליחת בקשת גישה",pending:"הבקשה שלך התקבלה וממתינה לאישור. אפשר להשאיר את הדף פתוח — הוא ייפתח לבד ברגע שתאושר. תקבל גם מייל כשתאושר.",blocked:"הגישה למייל הזה אינה זמינה. אנא פנה למפתח.",other:"כניסה עם מייל אחר",bad:"נא להזין כתובת מייל תקינה.",fill:"נא למלא שם ומדינה.",fail:"משהו השתבש: ",google:"כניסה עם Google",or:"או עם כל מייל אחר",approvedNow:"אושרת! פותח את האפליקציה…",quota:"נשלחו היום יותר מדי מיילי כניסה. היכנס עם \"כניסה עם Google\" או נסה שוב מחר."}
+ en:{tag:"Equipment checks for fencing and wheelchair fencing",loading:"Loading…",intro:"Access is by invitation. Sign in with Google, or enter your email and we will send you a sign-in link — no password needed.",email:"Your email",send:"Send me a sign-in link",sentA:"A sign-in link was sent to ",sent2:"Open the email on this device and tap the link. Check the spam folder if you don't see it within a minute.",again:"Use a different email",confirm:"Please type your email again to finish signing in.",continue:"Continue",reqintro:"You are signed in, but you don't have access yet. Send a short request and the developer will review it.",name:"Full name",country:"Country",role:"Role (e.g. equipment controller, referee, coach)",note:"Note (optional)",request:"Send access request",pending:"Your request was received and is waiting for approval. Keep this page open — it will open the app by itself once approved. You will also get an email when you are approved.",blocked:"Access for this email is not available. Please contact the developer.",other:"Sign out",bad:"Please enter a valid email address.",fill:"Please fill in your name and country.",fail:"Something went wrong: ",google:"Continue with Google",or:"or with any email",approvedNow:"Approved! Opening the app…",quota:"Too many sign-in emails were sent today. Please use \"Continue with Google\", or try again tomorrow."},
+ he:{tag:"בדיקת ציוד לסייף ולסייף על כיסא גלגלים",loading:"טוען…",intro:"הכניסה בהזמנה בלבד. היכנס עם Google, או הזן את כתובת המייל שלך ונשלח לך קישור כניסה — בלי סיסמה.",email:"כתובת המייל שלך",send:"שלחו לי קישור כניסה",sentA:"קישור כניסה נשלח אל ",sent2:"פתח את המייל במכשיר הזה ולחץ על הקישור. אם הוא לא מגיע תוך דקה, בדוק בתיקיית הספאם.",again:"להשתמש במייל אחר",confirm:"כדי לסיים את הכניסה, הקלד שוב את כתובת המייל שלך.",continue:"המשך",reqintro:"נכנסת לחשבון, אבל עדיין אין לך גישה. שלח בקשה קצרה והמפתח יבדוק אותה.",name:"שם מלא",country:"מדינה",role:"תפקיד (למשל בודק ציוד, שופט, מאמן)",note:"הערה (לא חובה)",request:"שליחת בקשת גישה",pending:"הבקשה שלך התקבלה וממתינה לאישור. אפשר להשאיר את הדף פתוח — הוא ייפתח לבד ברגע שתאושר. תקבל גם מייל כשתאושר.",blocked:"הגישה למייל הזה אינה זמינה. אנא פנה למפתח.",other:"יציאה",bad:"נא להזין כתובת מייל תקינה.",fill:"נא למלא שם ומדינה.",fail:"משהו השתבש: ",google:"כניסה עם Google",or:"או עם כל מייל אחר",approvedNow:"אושרת! פותח את האפליקציה…",quota:"נשלחו היום יותר מדי מיילי כניסה. היכנס עם \"כניסה עם Google\" או נסה שוב מחר."}
 };
 let L = (localStorage.getItem("fec_lang") || (navigator.language||"en")).slice(0,2) === "he" ? "he" : "en";
 function tr(){
